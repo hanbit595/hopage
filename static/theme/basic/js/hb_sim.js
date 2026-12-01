@@ -18,6 +18,7 @@
             if (el.classList.contains("on")) return;
             var f = document.createElement("iframe");
             f.src = src; f.title = "3D"; f.setAttribute("allow", "fullscreen"); f.setAttribute("allowfullscreen", "");
+            f.setAttribute("sandbox", "allow-scripts");   // 보안: 3D 파일은 격리된 틀에서만 실행(홈페이지 페이지·주소 권한 없음)
             el.insertBefore(f, el.firstChild);
             el.classList.add("on");
         }

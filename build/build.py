@@ -294,6 +294,7 @@ def main():
                   and p.name != "redirects.json"
                   and (p in sim_src or not any(d in p.parents for d in sim_dirs))])   # 시뮬레이션은 노출 사례만
     up.process()
+    security_check.harden_sim(PUBLIC)   # 보안: 3D 보기 파일에 외부 연결 차단 정책(CSP) 넣기
     boards.Site.uploads = up
 
     # 2) 페이지 렌더링

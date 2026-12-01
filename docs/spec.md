@@ -250,3 +250,8 @@ c) 메뉴가 복사된 파일 (한글, 전체 메뉴 1벌 = menu_05~ 전체 대�
 - 보안 정책(templates/_security_meta.html): 모든 페이지 <head> 맨 앞에 CSP·referrer meta. 스크립트·스타일은 이 사이트(+구글 폰트), iframe 은 유튜브·구글 지도,
   전송은 admin.hanbitinnotech.com 만. 새 외부 서비스를 붙이면 이 파일에 주소를 추가한다. (GitHub Pages 는 응답 헤더를 못 바꿔 frame-ancestors·HSTS 는 미적용)
 - 배포(deploy.yml): checkout persist-credentials: false. 패키지는 build/requirements.txt 고정 버전으로 설치(올릴 때는 내 PC 빌드로 확인 후 변경).
+- 3D 시뮬레이션 보기 격리(S2, 2026-12-01): 3D 파일은 스크립트가 든 HTML 이라 본문 정화를 거치지 않으므로 2중 격리한다.
+  - 빌드(security_check.harden_sim): public/uploads/sim/*.html 의 <head> 바로 뒤에 CSP meta(외부 연결·외부 파일 금지, 인라인 스크립트만) 삽입. <head> 가 없으면 빌드 실패.
+    정책은 관리자 서버 /sim-preview 와 같다. uploads/ 원본은 바꾸지 않는다.
+  - 화면(hb_sim.js): 3D iframe 에 sandbox="allow-scripts" — 3D 파일이 홈페이지 페이지·주소 권한(화면 조작 등)을 갖지 못한다.
+  - 3D 파일이 외부 주소(지도 타일·CDN 등)를 써야 하게 바뀌면 이 정책 때문에 동작하지 않는다 → 정책에 주소를 추가하기 전에 보고한다.

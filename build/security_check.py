@@ -9,7 +9,12 @@
 2) check_public(public): 배포본(public/)에 올라가면 안 되는 파일 차단
    - 숨김 파일·폴더(.git, .env 등), 소스·설정·백업(.py .php .sql .bak .log .yml .md …), 허용 목록 밖 확장자
    - svg 는 디자인 폴더(theme/, js/)에 있는 기존 아이콘만 허용
+3) harden_sim(public): 3D 시뮬레이션 보기 파일(public/uploads/sim/*.html)에 보안 정책(CSP meta)을 넣는다
+   - 3D 파일은 스크립트가 든 HTML 이라 본문 정화(html_safe)를 거치지 않는다. 관리자 계정이 털리면 정화를 우회하는 통로가 됨
+   - 외부 연결·외부 파일 불러오기를 모두 막는다(관리자 서버 /sim-preview 와 같은 정책 — 변환본은 이 정책에서 동작 확인됨)
+   - 홈페이지에서는 sandbox iframe(hb_sim.js)으로 열어 홈페이지 페이지에 손대지 못하게 하는 것과 함께 2중 격리
 """
+import re
 from pathlib import Path
 
 
@@ -24,6 +29,26 @@ PUBLIC_EXT = {".html", ".jpg", ".jpeg", ".png", ".gif", ".webp", ".ico", ".js", 
               ".ttf", ".otf", ".json", ".xml", ".txt", ".mp4", ".webm", ".svg"} | DOC_EXT
 SVG_DIRS = ("theme/", "js/")
 TXT_ALLOWED = {"robots.txt"}
+SIM_CSP = ("default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; "
+           "font-src data:; media-src data: blob:; connect-src 'none'; worker-src blob:; base-uri 'none'; form-action 'none'")
+SIM_MARK = '<meta http-equiv="Content-Security-Policy" data-hb-sim'
+
+
+def harden_sim(public: Path) -> int:
+    """public/uploads/sim/*.html 의 <head> 바로 뒤에 CSP meta 를 넣는다. 넣은 파일 수를 돌려준다."""
+    folder = public / "uploads" / "sim"
+    n = 0
+    for f in sorted(folder.rglob("*.html")) if folder.is_dir() else []:
+        text = f.read_text(encoding="utf-8")
+        if SIM_MARK in text:
+            continue
+        meta = f'{SIM_MARK} content="{SIM_CSP}"><meta name="referrer" content="no-referrer">'
+        m = re.search(r"<head\b[^>]*>", text, re.I)
+        if not m:
+            raise SecurityCheckError(f"uploads/sim/{f.relative_to(folder).as_posix()}: <head> 가 없는 3D 파일이라 보안 정책을 넣을 수 없습니다.")
+        f.write_text(text[:m.end()] + meta + text[m.end():], encoding="utf-8", newline="")
+        n += 1
+    return n
 
 
 def check_uploads(uploads: Path):

@@ -6,5 +6,6 @@ youtube: 'https://youtu.be/IbGsEiSk04U'
 visible: true
 order: 0
 date: '2026-12-08'
+viewer: '/uploads/sim/yeonje-gu.html'
 ---
 

@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>3D</title></head>
+<body style="margin:0;background:#16324a;color:#fff;font:15px/1.6 sans-serif">
+<p id="hb-sim-msg" style="margin:0;padding:24px">3D 화면을 불러오는 중… / Loading 3D…</p>
+<script data-hb-sim-loader data-parts="16" data-v="dd36d6fbeaa7" data-size="11897633" data-raw="22068246">(function(){
+var s=document.currentScript,n=+s.getAttribute('data-parts'),v=s.getAttribute('data-v'),m=document.getElementById('hb-sim-msg');
+var base=location.href.split(/[?#]/)[0].replace(/\.html?$/i,'')+'/';
+function fail(t){m.textContent=t}
+if(!('DecompressionStream' in window)){fail('이 브라우저에서는 3D 화면을 열 수 없습니다. 최신 브라우저로 열어 주세요. / Please open this page in a recent browser.');return}
+function get(i,t){return fetch(base+('00'+i).slice(-3)+'.bin?v='+v).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.arrayBuffer()}).catch(function(e){if(t<2)return get(i,t+1);throw e})}
+var jobs=[];for(var i=0;i<n;i++)jobs.push(get(i,0));
+Promise.all(jobs).then(function(b){return new Response(new Blob(b).stream().pipeThrough(new DecompressionStream('gzip'))).text()})
+.then(function(h){document.open();document.write(h);document.close()})
+.catch(function(e){fail('3D 화면을 불러오지 못했습니다. 새로 고침해 주세요. / Failed to load the 3D view. ('+(e&&e.message||e)+')')});
+})();</script>
+</body></html>

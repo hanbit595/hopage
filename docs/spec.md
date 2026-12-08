@@ -230,7 +230,7 @@ c) 메뉴가 복사된 파일 (한글, 전체 메뉴 1벌 = menu_05~ 전체 대�
 - 목록 /page/simulation.html: 소개 → 분류 탭(전체 + 사례 있는 분류, 영문 All·PV System·BIPV·Solar Carport·Others) → 카드(썸네일·분류·현장명·용량).
 - 상세 /simulation/<slug>.html: 수치 → 유튜브(youtube-nocookie) → 3D(PC 화면에 보이면 iframe, 768px 미만은 썸네일 + "3D 보기 (약 N MB)" 버튼, 전체 화면 버튼·안 되면 새 탭) → 설명 → 관련 시공사례·상담(inquiry_public 이면 견적문의, 아니면 오시는 길)·목록 → 안내문.
 - KOR/ENG: 상대 언어 시뮬레이션 목록(꺼져 있으면 상대 언어 메인).
-- 빌드 실패: uploads/sim/*.html 이 25MB 초과이거나 reference_photos·data:image/jpeg 포함(스위치와 무관, 항상), title·youtube 누락, 허용 밖 분류, viewer·thumbnail 파일 없음, related 글 없음. uploads/sim 은 이미지 최적화 안 함.
+- 빌드 실패: uploads/sim/*.html 이 25MB 초과(스위치와 무관, 항상. 2026-12-08: 보기 전용본은 화면의 사진·배경을 그대로 담으므로 사진 금지어 검사 삭제), title·youtube 누락, 허용 밖 분류, viewer·thumbnail 파일 없음, related 글 없음. uploads/sim 은 이미지 최적화 안 함.
 
 ## 12. 메뉴 숨김 페이지(P9, 2026-11-19)
 - 기존 자유 페이지(cms/free·cms/en/free, created 아님)도 menu.yml 에서 그 path 를 가리키는 소메뉴가 모두 숨김(소메뉴 visible: false 또는 대메뉴 visible: false)이면 페이지·sitemap·옛 .php 주소 이동에서 뺀다(build/cms_free.py hidden_pages). 대메뉴 link 는 같은 주소의 소메뉴가 없을 때만 셈.

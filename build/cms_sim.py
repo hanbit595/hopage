@@ -8,7 +8,8 @@
 - 설정: 언어별 site.yml 의 simulation_public(true/false, 없으면 false)·simulation_intro(목록 맨 위 소개 문구).
   꺼져 있거나 visible 사례가 0개면 목록·상세·메뉴·sitemap 을 만들지 않는다(쓰는 CSS·JS·업로드도 공개 안 함).
 - 출력: 목록 page/simulation.html, 상세 simulation/<slug>.html (영문 en/ 아래 같은 구조).
-- 3D 파일 안전 검사(uploads/sim/*.html, 스위치와 상관없이 항상): 25MB 초과, 'reference_photos' 또는 'data:image/jpeg' 포함이면 빌드 실패.
+- 3D 파일 크기 검사(uploads/sim/*.html, 스위치와 상관없이 항상): 25MB 초과면 빌드 실패.
+  (2026-12-08 변경) 보기 전용본은 화면의 현장 사진·항공사진·도면 배경을 그대로 담으므로 사진 금지어 검사는 하지 않는다.
 """
 import html
 import re
@@ -28,7 +29,6 @@ LIST_OUT = {"ko": "page/simulation.html", "en": "en/page/simulation.html"}
 ASSETS = ["theme/basic/css/hb_sim.css", "theme/basic/js/hb_sim.js"]
 SLUG = re.compile(r"[a-z0-9_-]+")
 SIM_MAX = 25 * 1024 * 1024
-SIM_BANNED = (b"reference_photos", b"data:image/jpeg")
 CAT_EN = {"태양광발전장치": "PV System", "BIPV": "BIPV", "주차장태양광": "Solar Carport", "기타": "Others"}
 L = {
     "ko": {"name": "시뮬레이션", "all": "전체", "kwp": ("설비용량", "kWp"), "modules": ("모듈", "장"),
@@ -44,7 +44,7 @@ L = {
 
 
 def check_sim_files(uploads: Path):
-    """uploads/sim/*.html 안전 검사(원본 사진 유출 방지)."""
+    """uploads/sim/*.html 크기 검사(25MB 이하)."""
     bad = []
     folder = uploads / "sim"
     for f in sorted(folder.rglob("*")) if folder.is_dir() else []:
@@ -53,11 +53,8 @@ def check_sim_files(uploads: Path):
         name = f.relative_to(uploads.parent).as_posix()
         if f.stat().st_size > SIM_MAX:
             bad.append(f"{name}: 25MB 초과({f.stat().st_size / 1024 / 1024:.1f}MB)")
-            continue
-        data = f.read_bytes()
-        bad += [f"{name}: '{w.decode()}' 가 들어 있음(원본 사진 포함 의심)" for w in SIM_BANNED if w in data]
     if bad:
-        raise CmsPageError("3D 시뮬레이션 파일 안전 검사 실패(uploads/sim):\n" + "\n".join("  - " + b for b in bad))
+        raise CmsPageError("3D 시뮬레이션 파일 크기 검사 실패(uploads/sim):\n" + "\n".join("  - " + b for b in bad))
 
 
 def youtube_id(url: str):

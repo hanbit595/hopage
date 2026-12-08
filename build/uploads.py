@@ -45,7 +45,10 @@ class Uploads:
         for f in sorted(self.src.rglob("*")):
             if f.is_file():
                 rel = f.relative_to(self.src).as_posix()
-                if any(f"uploads/{rel}".lower() in t for t in texts):
+                # 3D 압축 조각(sim/<slug>/NNN.bin)은 로더(uploads/sim/<slug>.html)가 쓰이면 함께 쓰인 것으로 본다(2026-12-08)
+                parts = rel.split("/")
+                key = f"uploads/sim/{parts[1]}.html" if len(parts) == 3 and parts[0] == "sim" and rel.endswith(".bin") else f"uploads/{rel}"
+                if any(key.lower() in t for t in texts):
                     self.used.add(rel)
                 else:
                     self.unused.append(rel)

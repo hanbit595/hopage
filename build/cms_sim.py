@@ -9,6 +9,8 @@
   꺼져 있거나 visible 사례가 0개면 목록·상세·메뉴·sitemap 을 만들지 않는다(쓰는 CSS·JS·업로드도 공개 안 함).
 - 출력: 목록 page/simulation.html, 상세 simulation/<slug>.html (영문 en/ 아래 같은 구조).
 - 3D 파일 크기 검사(uploads/sim/*.html, 스위치와 상관없이 항상): 25MB 초과면 빌드 실패.
+  (2026-12-08) 새 형식: <slug>.html = 작은 로더 + <slug>/NNN.bin = gzip 압축 조각(관리자 화면이 나눠 저장, 무료 요금제 서버 한도 대책).
+  로더가 조각을 받아 풀어 같은 문서에 쓰므로 화면·동작은 원본과 같다. 조각 수·크기·gzip 여부를 검사한다(check_sim_files).
   (2026-12-08 변경) 보기 전용본은 화면의 현장 사진·항공사진·도면 배경을 그대로 담으므로 사진 금지어 검사는 하지 않는다.
 """
 import html
@@ -43,18 +45,77 @@ L = {
 }
 
 
+LOADER_MARK = "data-hb-sim-loader"   # 관리자 화면 shared/simloader.ts 와 같은 표시
+PART_MAX = 750 * 1024                # 조각 1개 최대(관리자 화면 PART_BYTES)
+PARTS_RE = re.compile(r'data-hb-sim-loader data-parts="(\d+)"')
+
+
+def loader_parts(html_file: Path):
+    """로더면 조각 수, 아니면(이전 형식 한 파일) None."""
+    if html_file.stat().st_size >= 65536:
+        return None
+    text = html_file.read_text(encoding="utf-8", errors="replace")
+    if LOADER_MARK not in text:
+        return None
+    m = PARTS_RE.search(text)
+    return int(m.group(1)) if m else -1
+
+
+def viewer_size(html_file: Path) -> int:
+    """3D 파일 내려받기 크기: 로더면 로더 + 압축 조각 합계, 아니면 파일 크기."""
+    size = html_file.stat().st_size
+    if loader_parts(html_file) is not None:
+        d = html_file.with_suffix("")
+        size += sum(f.stat().st_size for f in d.glob("*.bin")) if d.is_dir() else 0
+    return size
+
+
 def check_sim_files(uploads: Path):
-    """uploads/sim/*.html 크기 검사(25MB 이하)."""
+    """uploads/sim 검사.
+    - 이전 형식 3D 파일(<slug>.html 한 파일): 25MB 이하.
+    - 새 형식(2026-12-08, 관리자 화면이 압축 조각으로 저장): <slug>.html = 로더(data-parts="N"),
+      <slug>/000.bin … N-1 이 빠짐·남는 것 없이 있고, 조각마다 750KB 이하, 합계 25MB 이하, 첫 조각은 gzip.
+    - 로더 없는 조각 폴더는 실패."""
     bad = []
     folder = uploads / "sim"
-    for f in sorted(folder.rglob("*")) if folder.is_dir() else []:
+    if not folder.is_dir():
+        return
+    loaders = set()
+    for f in sorted(folder.glob("*")):
         if not f.is_file() or f.suffix.lower() not in (".html", ".htm"):
             continue
         name = f.relative_to(uploads.parent).as_posix()
-        if f.stat().st_size > SIM_MAX:
-            bad.append(f"{name}: 25MB 초과({f.stat().st_size / 1024 / 1024:.1f}MB)")
+        n = loader_parts(f)
+        if n is None:
+            if f.stat().st_size > SIM_MAX:
+                bad.append(f"{name}: 25MB 초과({f.stat().st_size / 1024 / 1024:.1f}MB)")
+            continue
+        loaders.add(f.stem)
+        d = f.with_suffix("")
+        if n < 1:
+            bad.append(f"{name}: 로더의 조각 수(data-parts)를 읽지 못했습니다")
+            continue
+        want = {f"{i:03d}.bin" for i in range(n)}
+        have = {p.name for p in d.iterdir() if p.is_file()} if d.is_dir() else set()
+        if want - have:
+            bad.append(f"{name}: 압축 조각이 빠졌습니다({', '.join(sorted(want - have)[:5])})")
+        if have - want:
+            bad.append(f"{name}: 로더와 맞지 않는 조각이 있습니다({', '.join(sorted(have - want)[:5])})")
+        total = 0
+        for p in sorted(want & have):
+            s = (d / p).stat().st_size
+            total += s
+            if s > PART_MAX:
+                bad.append(f"{name}: 조각 {p} 가 750KB 를 넘습니다")
+        if "000.bin" in have and (d / "000.bin").read_bytes()[:2] != b"\x1f\x8b":
+            bad.append(f"{name}: 첫 조각이 gzip 압축본이 아닙니다")
+        if total > SIM_MAX:
+            bad.append(f"{name}: 압축 조각 합계 25MB 초과({total / 1024 / 1024:.1f}MB)")
+    for d in sorted(folder.glob("*")):
+        if d.is_dir() and d.name not in loaders:
+            bad.append(f"uploads/sim/{d.name}/: 로더(uploads/sim/{d.name}.html)가 없는 조각 폴더")
     if bad:
-        raise CmsPageError("3D 시뮬레이션 파일 크기 검사 실패(uploads/sim):\n" + "\n".join("  - " + b for b in bad))
+        raise CmsPageError("3D 시뮬레이션 파일 검사 실패(uploads/sim):\n" + "\n".join("  - " + b for b in bad))
 
 
 def youtube_id(url: str):
@@ -193,7 +254,7 @@ def render_list(env, lang, cases, intro):
 
 
 def render_view(env, lang, r, site, inquiry_on):
-    size = (site / r["viewer"].lstrip("/")).stat().st_size if r["viewer"] else 0
+    size = viewer_size(site / r["viewer"].lstrip("/")) if r["viewer"] else 0
     contact = ("page/inquiry.html", L[lang]["inquiry"]) if inquiry_on else ("page/location.html", L[lang]["location"])
     return env.get_template("sim_view.html").render(
         lang=lang, L=L[lang], title=html.escape(r["title"]), facts=_facts(r, lang), vid=r["vid"],

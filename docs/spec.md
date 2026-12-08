@@ -245,7 +245,7 @@ c) 메뉴가 복사된 파일 (한글, 전체 메뉴 1벌 = menu_05~ 전체 대�
   - style 속성에 expression(·javascript:·behavior:·-moz-binding·@import 가 있으면 속성 삭제
   - 위험 요소가 없는 태그는 원문 글자 그대로 둔다(기존 글 출력 변화 없음). 정화 후 표준 HTML 파서로 다시 검사해 남은 것이 있으면 빌드 실패.
 - 업로드 종류(build/security_check.py): uploads/ 는 jpg·jpeg·png·gif·webp·mp4·webm + 문서 첨부 pdf·hwp·hwpx·docx·xlsx·zip(관리자 서버 업로드 허용 목록과 동일),
-  uploads/sim/ 은 html 추가 허용. svg·html·js 등은 빌드 실패. 관리자 서버 허용 종류를 늘리면 이 목록도 함께 늘린다.
+  uploads/sim/ 은 html 추가 허용, uploads/sim/<slug>/NNN.bin(3D 압축 조각) 은 그 자리에서만 허용(배포본도 같음). svg·html·js 등은 빌드 실패. 관리자 서버 허용 종류를 늘리면 이 목록도 함께 늘린다.
 - 배포본 검사: public/ 에 숨김 파일·폴더, 허용 목록 밖 확장자, theme/·js/ 밖의 svg, robots.txt 외 txt 가 있으면 빌드 실패.
 - 보안 정책(templates/_security_meta.html): 모든 페이지 <head> 맨 앞에 CSP·referrer meta. 스크립트·스타일은 이 사이트(+구글 폰트), iframe 은 유튜브·구글 지도,
   전송은 admin.hanbitinnotech.com 만. 새 외부 서비스를 붙이면 이 파일에 주소를 추가한다. (GitHub Pages 는 응답 헤더를 못 바꿔 frame-ancestors·HSTS 는 미적용)
@@ -253,5 +253,10 @@ c) 메뉴가 복사된 파일 (한글, 전체 메뉴 1벌 = menu_05~ 전체 대�
 - 3D 시뮬레이션 보기 격리(S2, 2026-12-01): 3D 파일은 스크립트가 든 HTML 이라 본문 정화를 거치지 않으므로 2중 격리한다.
   - 빌드(security_check.harden_sim): public/uploads/sim/*.html 의 <head> 바로 뒤에 CSP meta(외부 연결·외부 파일 금지, 인라인 스크립트만) 삽입. <head> 가 없으면 빌드 실패.
     정책은 관리자 서버 /sim-preview 와 같다. uploads/ 원본은 바꾸지 않는다.
+    예외(2026-12-08): 3D 로더(data-hb-sim-loader 표시가 든 수 KB 파일)는 자기 압축 조각을 받아야 하므로 connect-src 'self'(같은 사이트만, 외부 주소 금지).
+  - 3D 파일 새 형식(2026-12-08, 관리자 서버 무료 요금제 한도로 큰 파일 한 번 저장이 503): <slug>.html = 로더, <slug>/000.bin … = gzip 압축본 750KB 조각.
+    로더가 조각을 받아 이어 붙이고 풀어(DecompressionStream) 같은 문서에 그대로 쓴다(화면·동작 원본과 같음). 빌드 검사(cms_sim.check_sim_files):
+    로더의 조각 수와 실제 조각 일치(빠짐·남음 없음), 조각 750KB 이하, 합계 25MB 이하, 첫 조각 gzip, 로더 없는 조각 폴더 금지. 로더가 쓰이면 조각도 배포(uploads.find_used).
+    이전 형식(<slug>.html 한 파일, 25MB 이하)도 그대로 통과한다.
   - 화면(hb_sim.js): 3D iframe 에 sandbox="allow-scripts" — 3D 파일이 홈페이지 페이지·주소 권한(화면 조작 등)을 갖지 못한다.
   - 3D 파일이 외부 주소(지도 타일·CDN 등)를 써야 하게 바뀌면 이 정책 때문에 동작하지 않는다 → 정책에 주소를 추가하기 전에 보고한다.

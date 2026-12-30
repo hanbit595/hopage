@@ -31,7 +31,7 @@ LIST_OUT = {"ko": "page/simulation.html", "en": "en/page/simulation.html"}
 ASSETS = ["theme/basic/css/hb_sim.css", "theme/basic/js/hb_sim.js"]
 SLUG = re.compile(r"[a-z0-9_-]+")
 SIM_MAX = 25 * 1024 * 1024
-CAT_EN = {"태양광발전장치": "PV System", "BIPV": "BIPV", "주차장태양광": "Solar Carport", "기타": "Others"}
+CAT_EN = {"태양광발전장치": "PV System", "BIPV": "BIPV", "주차장태양광": "Solar Carport", "수상태양광": "Floating PV", "기타": "Others"}
 L = {
     "ko": {"name": "시뮬레이션", "all": "전체", "kwp": ("설비용량", "kWp"), "modules": ("모듈", "장"),
            "arrays": ("어레이", "개"), "parking": ("주차면", "면"), "video": "시뮬레이션 영상", "view3d": "3D 보기",

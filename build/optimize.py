@@ -9,7 +9,7 @@
 1) 확대본(D3): 글 화면에서 축소본으로 보여 주는 원본 → large-{이름}.jpg (긴 변 1920px, 품질 82)
    - 수집 원본(original/www)에서 온 원본은 static/에서 지움(다시 만들 수 있음)
    - 새로 올린 원본은 static/에 남기되 공개(public/)에서는 뺌 → content/publish_exclude.json
-2) 페이지에서 쓰는 1MB 초과 이미지: 긴 변 2560px, 품질 82 (JPEG 같은 이름 / 투명 PNG는 PNG 최적화 / 불투명 PNG는 .jpg로 이름 변경, D13)
+2) 페이지에서 쓰는 1MB 초과 이미지: 긴 변 1920px, 품질 82 (JPEG 같은 이름 / 투명 PNG는 PNG 최적화 / 불투명 PNG는 .jpg로 이름 변경, D13)
    - 한 번 처리한 결과는 content/optimize_manifest.json에 기록해 두고 다시 압축하지 않는다
 3) 동영상 .mov → MP4 H.264, 폭 1920 이하 (D8)
 4) 글꼴: @font-face에 woff2가 있으면 예비 형식 제거 (D13)
@@ -35,7 +35,7 @@ REPORT = HOME / "docs" / "최적화결과.md"
 RENAMES, MANIFEST, EXCLUDE = CONTENT / "renames.json", CONTENT / "optimize_manifest.json", CONTENT / "publish_exclude.json"
 
 LARGE_MAX, LARGE_Q = 1920, 82
-PAGE_MAX, PAGE_Q = 2560, 82
+PAGE_MAX, PAGE_Q = 1920, 82                # 1MB 넘는 사진은 긴 변 1920px 로(2026-12-30 규칙, 로딩 실패 줄이기)
 THUMB_Q = 90                              # 원본 그누보드 축소본 품질
 NEWS_THUMB = (443, 243)
 BIG = 1024 * 1024
@@ -65,6 +65,18 @@ def source(rel: str):
         if p.is_file():
             return p
     return None
+
+
+def thumb_source(rel: str):
+    """축소본을 만들 원본: source() → 없으면 같은 폴더의 확대본 large-{이름}.jpg(긴 변 1920px, 저장소에 있음).
+    수집 원본(original/www)은 내 PC에만 있어 GitHub Actions 빌드에서는 없다. 글 순서가 밀려 목록 칸 크기
+    (900x600 ↔ 420x280)가 바뀌면 저장소에 없는 크기의 축소본이 필요해지므로, 확대본에서 만든다."""
+    src = source(rel)
+    if src is not None:
+        return src
+    d, name = rel.rsplit("/", 1) if "/" in rel else ("", rel)
+    p = STATIC / d / f"large-{name.rsplit('.', 1)[0]}.jpg"
+    return p if p.is_file() else None
 
 
 def has_alpha(im: Image.Image) -> bool:
@@ -153,7 +165,7 @@ def main(report=False):
                     else:
                         jobs.append((real, "crop", (w, h)))
             for real, kind, size in jobs:
-                src = source(real)
+                src = thumb_source(real)
                 if src is None:
                     warn.append(f"{table} {p['id']}: 이미지 파일 없음 {real}")
                     continue
@@ -217,8 +229,8 @@ def main(report=False):
                 exclude.add(rel)              # 새로 올린 원본: 저장소에는 남기고 공개에서만 뺀다
 
     # 2) 페이지에서 쓰는 1MB 초과 이미지 (한 번 처리한 결과는 다시 압축하지 않음)
-    kinds = {"jpg": "1MB 초과 JPEG 재압축(2560px·q82, 같은 이름)", "png_alpha": "1MB 초과 투명 PNG 최적화(PNG 유지)",
-             "png_to_jpg": "1MB 초과 불투명 PNG → JPEG(2560px·q82, 이름 .jpg로 변경)", "kept": "1MB 초과지만 줄지 않아 원본 유지"}
+    kinds = {"jpg": "1MB 초과 JPEG 재압축(1920px·q82, 같은 이름)", "png_alpha": "1MB 초과 투명 PNG 최적화(PNG 유지)",
+             "png_to_jpg": "1MB 초과 불투명 PNG → JPEG(1920px·q82, 이름 .jpg로 변경)", "kept": "1MB 초과지만 줄지 않아 원본 유지"}
     for f in sorted(STATIC.rglob("*")):
         rel = f.relative_to(STATIC).as_posix()
         if (not f.is_file() or f.suffix.lower() not in IMG_EXT or f.name.startswith("large-")

@@ -1,5 +1,6 @@
 """
 전체 빌드 한 번에: optimize.py(이미지·동영상 최적화, 새 글 축소본·확대본) → build.py(페이지 생성 → public/)
+  → check_images.py(사진 파일 없음 검사: 빠진 사진·틀린 경로·사진 없는 목록 카드가 있으면 한국어 오류로 중단)
 
 - 글을 고치거나 새 글을 넣었을 때는 이것만 실행하면 된다. GitHub Actions(.github/workflows/deploy.yml)도 이것을 실행한다.
     python build/all.py          (site/ 폴더에서)
@@ -17,7 +18,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-for step in ("optimize.py", "build.py"):
+for step in ("optimize.py", "build.py", "check_images.py"):   # check_images.py: 빠진 사진이 있으면 빌드 중단
     print(f"===== {step} =====", flush=True)
     r = subprocess.run([sys.executable, str(HERE / step)], cwd=HERE.parent)
     if r.returncode:

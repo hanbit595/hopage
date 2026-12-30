@@ -44,7 +44,7 @@ import yaml
 KO_BOARDS = ("notice", "media", "library")
 EN_BOARDS = ("notice", "media", "library")   # cms/en/<게시판>/ → 게시판 이름 <게시판>_en (P4-EN2)
 BOARD_NAMES = {"notice": "회사소식", "media": "시공사례", "library": "E-Catalog"}
-CATEGORIES = ("태양광발전장치", "BIPV", "주차장태양광", "기타")
+CATEGORIES = ("태양광발전장치", "BIPV", "주차장태양광", "수상태양광", "기타")
 DEFAULT_TIME = "00:00:00"   # date 에 시각이 없을 때
 NAME_RE = re.compile(r"[1-9]\d*|\d{8}-\d{6}")   # 기존 글번호 또는 새 글 YYYYMMDD-HHMMSS
 FRONT = re.compile(r"\A---\r?\n(.*?)\r?\n?---\r?\n?(.*)\Z", re.S)
